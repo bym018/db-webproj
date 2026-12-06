@@ -1,0 +1,51 @@
+name: voltgrid
+services:
+  db:
+    image: dbsvr-ready:latest
+    entrypoint: ["/bin/bash","/usr/local/bin/voltgrid-db"]
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:-VoltGrid_2026!}
+    volumes:
+      - voltgrid-data:/var/lib/voltgrid
+      - ./database/start.sh:/usr/local/bin/voltgrid-db:ro
+    shm_size: 1gb
+    cap_add: [SYS_NICE]
+    healthcheck:
+      test: ["CMD-SHELL","test -f /tmp/voltgrid-ready && setpriv --reuid=omm --regid=dbgrp --init-groups -- bash -c 'source /home/omm/.bashrc && gsql -h /tmp -p 5432 -d voltgrid -Atc \"SELECT 1\"'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  backend:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: voltgrid
+      DB_NAME: voltgrid
+      DB_PASSWORD: ${DB_PASSWORD:-VoltGrid_2026!}
+      JWT_SECRET: ${JWT_SECRET:-local-voltgrid-demo-secret-change-before-deploy}
+      TIME_SCALE: ${TIME_SCALE:-120}
+      RESERVATION_SECONDS: 900
+      DATABASE_DIR: /srv/database
+      TZ: Asia/Shanghai
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["${WEB_PORT:-8080}:80"]
+    healthcheck:
+      test: ["CMD","wget","-qO","/dev/null","http://127.0.0.1/"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+networks:
+  default: {name: voltgrid-net}
+volumes:
+  voltgrid-data:
