@@ -12,7 +12,7 @@ if [[ ! -f "$PGDATA/PG_VERSION" ]]; then
 fi
 gs_guc set -D "$PGDATA" -c "listen_addresses='*'" -c "timezone='Asia/Shanghai'" -c "port=5432" -c "password_encryption_type=1" -c "unix_socket_directory='/tmp'"
 gs_guc set -D "$PGDATA" -h 'host all voltgrid 0.0.0.0/0 md5'
-gs_guc set -D "$PGDATA" -c "logging_collector=off" -c "max_process_memory=2GB" -c "shared_buffers=128MB"
+gs_guc set -D "$PGDATA" -c "logging_collector=off" -c "max_process_memory=2GB" -c "shared_buffers=128MB" -c "session_timeout=0"
 sed -i "s/^#enable_numa = true/enable_numa = false/" "$PGDATA/mot.conf"
 gs_ctl start -D "$PGDATA" -w
 trap 'gs_ctl stop -D "$PGDATA" -m fast; exit' TERM INT

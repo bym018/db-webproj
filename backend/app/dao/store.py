@@ -33,11 +33,15 @@ def initialize():
 def transaction():
     with slots:
         conn = pool.getconn()
+        discard = False
         try:
             with conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
                 yield Repository(cur)
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            discard = True
+            raise
         finally:
-            pool.putconn(conn)
+            pool.putconn(conn, close=discard)
 
 
 class Repository:
