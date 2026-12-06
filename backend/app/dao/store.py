@@ -16,7 +16,7 @@ def initialize():
     global pool
     for attempt in range(30):
         try:
-            pool = ThreadedConnectionPool(1, 16, **DB)
+            pool = ThreadedConnectionPool(8, 16, **DB)
             break
         except psycopg2.OperationalError:
             if attempt == 29:
@@ -72,6 +72,9 @@ class Repository:
 
     def active_reservation(self, pid):
         return self.one("SELECT * FROM reservations WHERE pile_id=%s AND status='ACTIVE'", (pid,))
+
+    def user_reservation(self, uid, at):
+        return self.one("SELECT id FROM reservations WHERE user_id=%s AND status='ACTIVE' AND expires_at>%s LIMIT 1", (uid, at))
 
     def new_reservation(self, uid, pid, now, end):
         return self.one("INSERT INTO reservations(user_id,pile_id,reserved_at,expires_at,status) VALUES(%s,%s,%s,%s,'ACTIVE') RETURNING *",(uid,pid,now,end))

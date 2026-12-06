@@ -29,3 +29,11 @@ tariff_rules 保存以分钟表示的左闭右开区间。结算时按自然日�
 4. 在运营界面调整电价，尝试提交留有空档的区间，检查校验反馈。
 
 接口契约见 openapi.json，设计与验收清单见 PLAN.md。计费测试在 backend 目录执行 `python -m pytest tests/test_billing.py`。运行中的平台可用 `python backend/tests/race.py 1 driver 'VoltGrid2026!'` 验证 20 个并发预约请求。
+
+## 答辩说明
+
+预约采用真实时间，默认 60 秒。RESERVATION_SECONDS 可独立调整为 8 秒演示自动释放，TIME_SCALE 仅加速充电。每个账号同一时间最多持有一个有效预约。数据库使用上海时区，新设置不回填已有时间戳。
+
+模拟结算允许车主为自己的演示订单指定计费区间，并将区间写回订单，因此订单时间可能晚于现实时间。当前报修按已确认故障处理，可触发他人订单结算。正式运营需要核验报修或设备告警后再停桩。计费使用累计精确金额取整后做差分，保障明细合计等于总额，按展示电量重算单段可能差一分钱。
+
+dbsvr-ready 是本机镜像，来源是否为课程统一分发尚未确认。其他机器需先取得同一镜像；可在本机运行 `docker save -o dbsvr-ready.tar dbsvr-ready:latest`，转移后在目标机运行 `docker load -i dbsvr-ready.tar`。

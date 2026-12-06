@@ -10,6 +10,14 @@ export interface Fault { id:number; pile_code:string; description:string; status
 export async function api<T>(path:string, method='GET', body?:unknown):Promise<T> {
   const token=sessionStorage.getItem('voltgrid-token')
   const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)})
+  if(response.status===401 && token && sessionStorage.getItem('voltgrid-token')===token){
+    sessionStorage.removeItem('voltgrid-token')
+    window.location.reload()
+    throw new Error('登录已过期')
+  }
+  if(!response.headers.get('content-type')?.includes('application/json')){
+    throw new Error(`服务暂时不可用（HTTP ${response.status}），请稍后重试`)
+  }
   const result=await response.json()
   if(!response.ok || result.code!==0) throw new Error(result.message || '请求失败，请重试')
   return result.data as T

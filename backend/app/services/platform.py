@@ -94,8 +94,11 @@ def reserve(uid,pid):
     with store.transaction() as repo:
         if lock(repo,pid)["status"]!="IDLE":
             raise BusinessError("该桩当前不可预约")
-        start=now()
-        end=start+timedelta(seconds=max(1,(RESERVATION_SECONDS+TIME_SCALE-1)//TIME_SCALE))
+        repo.lock_user(uid)
+        start = now()
+        if repo.user_reservation(uid, start):
+            raise BusinessError("请先取消或使用当前预约")
+        end = start + timedelta(seconds=RESERVATION_SECONDS)
         repo.pile_status(pid,"RESERVED")
         return repo.new_reservation(uid,pid,start,end)
 
@@ -116,7 +119,9 @@ def start(uid,pid,rid):
         if repo.lock_user(uid)["balance"]<=0 or repo.user_charging(uid):
             raise BusinessError("请确认余额充足并先结束当前充电订单")
         if pile["status"]=="RESERVED":
-            res=owned(repo.active_reservation(pid),uid)
+            res = required(repo.active_reservation(pid))
+            if res["user_id"] != uid:
+                raise BusinessError("该桩已被他人预约")
             if rid is not None and res["id"]!=rid:
                 raise BusinessError("预约单与桩位不匹配")
             rid=res["id"]

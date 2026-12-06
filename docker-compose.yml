@@ -27,7 +27,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-VoltGrid_2026!}
       JWT_SECRET: ${JWT_SECRET:-local-voltgrid-demo-secret-change-before-deploy}
       TIME_SCALE: ${TIME_SCALE:-120}
-      RESERVATION_SECONDS: 900
+      RESERVATION_SECONDS: ${RESERVATION_SECONDS:-60}
       DATABASE_DIR: /srv/database
       TZ: Asia/Shanghai
     healthcheck:
